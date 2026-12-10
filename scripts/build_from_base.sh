@@ -54,6 +54,20 @@ if ren:
 print('renamed',len(ren),'$ resources')
 PYFIX
 
+# Fix broken cross-package resource refs in manifest (oplus wx_engine)
+python3 - <<'PYMAN'
+import os,re
+work=os.environ["WORK"]
+mf=os.path.join(work,'AndroidManifest.xml')
+t=open(mf,encoding='utf-8',errors='ignore').read()
+# replace cross-package theme refs like @com.oplus.games.wx_engine:style/...
+t=re.sub(r'android:theme="@[^\"]*wx_engine:style/[^\"]*"', 'android:theme="@android:style/Theme.Translucent.NoTitleBar"', t)
+# generic cross-package refs to missing wx_engine
+t=t.replace('@com.oplus.games.wx_engine:', '@android:')
+open(mf,'w',encoding='utf-8').write(t)
+print('manifest patched')
+PYMAN
+
 # Patches hook (later phases)
 if [ -f "$ROOT/patches/apply.sh" ]; then
   bash "$ROOT/patches/apply.sh" "$WORK"
