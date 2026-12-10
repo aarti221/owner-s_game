@@ -114,6 +114,14 @@ if os.path.isfile(mf):
     t = t.replace('</application>', new_acts + '\n    </application>')
     open(mf, 'w', encoding='utf-8').write(t)
 
+# 8) Phase 8: register the overlay service (auto-attached on game launch).
+if os.path.isfile(mf):
+    t = open(mf, encoding='utf-8', errors='ignore').read()
+    svc = '<service android:exported="false" android:name="com.ghostboost.ui.GhostBoostOverlayService"/>'
+    if 'GhostBoostOverlayService' not in t:
+        t = t.replace('</application>', svc + '\n    </application>')
+        open(mf, 'w', encoding='utf-8').write(t)
+
 print('patched work dir:', work)
 PYFIX
 

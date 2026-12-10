@@ -5,7 +5,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -135,11 +137,20 @@ public class GhostBoostMain extends Activity {
             Toast.makeText(this, "Cannot launch " + label, Toast.LENGTH_SHORT).show();
             return;
         }
+        if (!Settings.canDrawOverlays(this)) {
+            Intent perm = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName()));
+            startActivity(perm);
+            Toast.makeText(this, "Grant overlay permission, then tap the game again", Toast.LENGTH_LONG).show();
+            return;
+        }
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
         sp.edit().putString(KEY_LAST_PKG, pkg).putString(KEY_LAST_LABEL, label).apply();
         updateLastGameLabel();
         startActivity(launch);
+        // Phase 8: overlay auto-attaches on game launch (no overlay toggle).
+        startService(new Intent(this, GhostBoostOverlayService.class));
     }
 
     private int id(String name) {
