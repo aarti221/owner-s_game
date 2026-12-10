@@ -3,6 +3,7 @@ package com.ghostboost.ui;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
+import android.app.DownloadManager;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -933,12 +934,34 @@ public class GhostBoostMain extends Activity {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         if (url != null && url.length() > 0) {
-                            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                            downloadUpdate(url, versionName);
                         }
                     }
                 })
                 .setNegativeButton("Later", null)
                 .show();
+    }
+
+
+    private void downloadUpdate(String url, String versionName) {
+        String clean = url.split("\\?")[0];
+        if (clean.endsWith(".apk")) {
+            try {
+                DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                req.setTitle("Ghost Boost update");
+                req.setDescription("Version " + versionName);
+                req.setMimeType("application/vnd.android.package-archive");
+                req.setDestinationInExternalPublicDir(
+                        android.os.Environment.DIRECTORY_DOWNLOADS, "GhostBoost-update.apk");
+                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                dm.enqueue(req);
+                Toast.makeText(this, "Downloading update...", Toast.LENGTH_LONG).show();
+                return;
+            } catch (Throwable ignored) {
+            }
+        }
+        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
     }
 
     public static void animateWindow(Activity activity) {

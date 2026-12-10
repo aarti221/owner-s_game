@@ -140,6 +140,15 @@ if os.path.isfile(mf):
     t = t.replace('@drawable/gc_gs_icon_assistant_space', '@drawable/ghostboost_icon')
     open(mf, 'w', encoding='utf-8').write(t)
 
+# 16) Version bump for the update channel (keep in sync with
+#     docs/update-release/*.json - debug channel ships first).
+yml = os.path.join(work, 'apktool.yml')
+if os.path.isfile(yml):
+    t = open(yml, encoding='utf-8', errors='ignore').read()
+    t = re.sub(r'(\n\s*versionCode:\s*)\d+', r'\g<1>100410005', t)
+    t = re.sub(r'(\n\s*versionName:\s*).+', r'\g<1>10.41.5', t)
+    open(yml, 'w', encoding='utf-8').write(t)
+
 print('patched work dir:', work)
 PYFIX
 
