@@ -60,27 +60,11 @@ if os.path.isfile(mf):
     t = t.replace(' android:protectionLevel="signature"', '')
     open(mf, 'w', encoding='utf-8').write(t)
 
-# 4) Phase 4: stub code-level OPPO permission gate strings in the decoded dex.
-#    Vendor permission names ("oppo.", "oplus.") are replaced with same-length
-#    placeholders so no code path can match the OPPO gates anymore.
-import glob, hashlib, struct, zlib
-stubbed = 0
-for df in glob.glob(os.path.join(work, '**', '*.dex'), recursive=True) + glob.glob(os.path.join(work, '*.dex')):
-    if not os.path.isfile(df):
-        continue
-    b = open(df, 'rb').read()
-    nb = b.replace(b'oppo.', b'xxxx.').replace(b'oplus.', b'xxxxx.')
-    if nb != b:
-        # Recompute dex header signature (SHA-1 over bytes[32:]) and checksum
-        # (Adler-32 over bytes[12:], signature included) - ART rejects dex
-        # files whose header checksum does not match the content.
-        data = bytearray(nb)
-        data[12:32] = hashlib.sha1(bytes(data[32:])).digest()
-        checksum = zlib.adler32(bytes(data[12:])) & 0xffffffff
-        struct.pack_into('<I', data, 8, checksum)
-        open(df, 'wb').write(bytes(data))
-        stubbed += 1
-print('stubbed dex files:', stubbed)
+# 4) Phase 4 (reverted): do NOT byte-stub "oppo."/"oplus." strings in dex.
+#    Dex string_ids must remain sorted and header checksum/signature must
+#    match; naive same-length replacement breaks both (ART rejects the dex:
+#    "Bad checksum" / "Out-of-order string_ids"). Base dex files stay pristine.
+print('dex left pristine (phase 4 stubbing removed)')
 
 # 5) Phase 5: rebrand the base app to Ghost Boost.
 #    - manifest package id -> com.ghostboost

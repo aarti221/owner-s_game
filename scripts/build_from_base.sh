@@ -33,9 +33,10 @@ if [ -d "$ROOT/newres" ]; then
   cp -r "$ROOT/newres/." "$WORK/res/"
 fi
 
-# Phase 6: install pre-compiled new activity dex
+# Phase 6: install pre-compiled new activity dex as classes13.dex
+# (Android only loads classes*.dex from an APK; a custom-named .dex is ignored)
 if [ -d "$ROOT/newdex" ]; then
-  cp "$ROOT"/newdex/*.dex "$WORK/"
+  cp "$ROOT/newdex/ghostboost_ui.dex" "$WORK/classes13.dex"
 fi
 
 AAPT2=""
