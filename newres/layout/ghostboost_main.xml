@@ -50,19 +50,29 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
-        <TextView
+        <LinearLayout
             android:id="@+id/tab_space"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:text="Space"
-            android:visibility="visible" />
-        <TextView
+            android:orientation="vertical"
+            android:visibility="visible">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="Space" />
+            <TextView
+                android:id="@+id/tv_last_game"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="No game launched yet" />
+        </LinearLayout>
+        <ListView
             android:id="@+id/tab_games"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:text="Games"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
             android:visibility="gone" />
         <TextView
             android:id="@+id/tab_tune"
