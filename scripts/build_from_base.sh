@@ -22,6 +22,38 @@ if [ -d "$ROOT/build/gameassistant_res" ]; then
   mv "$ROOT/build/gameassistant_res" "$WORK"
 fi
 
+# Fix aapt2-incompatible '$' resource names from decoded base
+export WORK
+python3 - <<'PYFIX'
+import os
+work = os.environ["WORK"]
+ren = {}
+for root,dirs,files in os.walk(os.path.join(work,"res")):
+    for f in files:
+        if f.startswith('$'):
+            nf = 'd_' + f[1:]
+            os.rename(os.path.join(root,f), os.path.join(root,nf))
+            ren[f.rsplit('.',1)[0]] = nf.rsplit('.',1)[0]
+if ren:
+    # update all xml references
+    for root,dirs,files in os.walk(os.path.join(work,"res")):
+        for f in files:
+            if not f.endswith('.xml'): continue
+            p=os.path.join(root,f)
+            try: t=open(p,encoding='utf-8',errors='ignore').read()
+            except: continue
+            nt=t
+            for k,v in ren.items():
+                nt=nt.replace('name="'+k+'"','name="'+v+'"')
+                nt=nt.replace('@drawable/'+k,'@drawable/'+v)
+                nt=nt.replace('@anim/'+k,'@anim/'+v)
+                nt=nt.replace('@color/'+k,'@color/'+v)
+                nt=nt.replace('@xml/'+k,'@xml/'+v)
+                nt=nt.replace('@mipmap/'+k,'@mipmap/'+v)
+            if nt!=t: open(p,'w',encoding='utf-8').write(nt)
+print('renamed',len(ren),'$ resources')
+PYFIX
+
 # Patches hook (later phases)
 if [ -f "$ROOT/patches/apply.sh" ]; then
   bash "$ROOT/patches/apply.sh" "$WORK"
