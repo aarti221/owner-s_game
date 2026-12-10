@@ -75,5 +75,26 @@ for df in glob.glob(os.path.join(work, '**', '*.dex'), recursive=True) + glob.gl
         stubbed += 1
 print('stubbed dex files:', stubbed)
 
+# 5) Phase 5: rebrand the base app to Ghost Boost.
+#    - manifest package id -> com.ghostboost
+#    - visible "Game Assistant" strings -> "Ghost Boost"
+if os.path.isfile(mf):
+    t = open(mf, encoding='utf-8', errors='ignore').read()
+    t = t.replace('package="com.oplus.games"', 'package="com.ghostboost"')
+    open(mf, 'w', encoding='utf-8').write(t)
+for root, dirs, files in os.walk(resdir):
+    base = os.path.basename(root)
+    if base != 'res' and not base.startswith('values'):
+        dirs[:] = []
+        continue
+    for f in files:
+        if not f.endswith('.xml'):
+            continue
+        p = os.path.join(root, f)
+        t = open(p, encoding='utf-8', errors='ignore').read()
+        nt = t.replace('Game Assistant', 'Ghost Boost').replace('GameAssistant', 'Ghost Boost').replace('game assistant', 'Ghost Boost')
+        if nt != t:
+            open(p, 'w', encoding='utf-8').write(nt)
+
 print('patched work dir:', work)
 PYFIX
