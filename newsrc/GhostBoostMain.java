@@ -6,6 +6,10 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
+import android.content.res.Configuration;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioTrack;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
@@ -25,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.Random;
 import java.util.List;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -50,6 +55,7 @@ public class GhostBoostMain extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(getResources().getIdentifier("ghostboost_main", "layout", getPackageName()));
+        animateWindow(this);
         int[] navIds = {
             id("nav_space"), id("nav_games"), id("nav_tune"),
             id("nav_you"), id("nav_settings")
@@ -298,9 +304,70 @@ public class GhostBoostMain extends Activity {
         SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
         sp.edit().putString(KEY_LAST_PKG, pkg).putString(KEY_LAST_LABEL, label).apply();
         updateLastGameLabel();
+        playLaunchWoosh();
         startActivity(launch);
         // Phase 8: overlay auto-attaches on game launch (no overlay toggle).
         startService(new Intent(this, GhostBoostOverlayService.class));
+    }
+
+
+    // Phase 13: app-open animation, adaptive to orientation.
+    public static void animateWindow(android.app.Activity activity) {
+        View decor = activity.getWindow().getDecorView();
+        boolean landscape = activity.getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        decor.setAlpha(0f);
+        if (landscape) {
+            decor.setTranslationX(decor.getWidth() > 0 ? 60f : 60f);
+        } else {
+            decor.setTranslationY(80f);
+        }
+        decor.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(350).start();
+    }
+
+    // Phase 13: synthesized woosh (no audio asset needed).
+    // Portrait: centered sweep. Landscape: pans left -> right.
+    private void playLaunchWoosh() {
+        final boolean landscape = getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    int sampleRate = 44100;
+                    int frames = sampleRate * 35 / 100;
+                    short[] samples = new short[frames * 2];
+                    Random random = new Random(1234);
+                    for (int i = 0; i < frames; i++) {
+                        double progress = (double) i / frames;
+                        double envelope = Math.sin(Math.PI * progress);
+                        double noise = random.nextDouble() * 2 - 1;
+                        double leftGain = landscape ? (1.0 - progress) * 0.9 + 0.1 : 0.85;
+                        double rightGain = landscape ? progress * 0.9 + 0.1 : 0.85;
+                        samples[i * 2] = (short) (32767 * 0.45 * envelope * noise * leftGain);
+                        samples[i * 2 + 1] = (short) (32767 * 0.45 * envelope * noise * rightGain);
+                    }
+                    final AudioTrack track = new AudioTrack.Builder()
+                            .setAudioAttributes(new AudioAttributes.Builder()
+                                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                    .build())
+                            .setAudioFormat(new AudioFormat.Builder()
+                                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                    .setSampleRate(sampleRate)
+                                    .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+                                    .build())
+                            .setTransferMode(AudioTrack.MODE_STATIC)
+                            .setBufferSizeInBytes(samples.length * 2)
+                            .build();
+                    track.write(samples, 0, samples.length);
+                    track.play();
+                    Thread.sleep(450);
+                    track.release();
+                } catch (Throwable ignored) {
+                }
+            }
+        }).start();
     }
 
     private int id(String name) {

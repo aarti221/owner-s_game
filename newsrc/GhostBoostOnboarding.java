@@ -30,6 +30,7 @@ public class GhostBoostOnboarding extends Activity {
             return;
         }
         setContentView(getResources().getIdentifier("ghostboost_onboarding", "layout", getPackageName()));
+        GhostBoostMain.animateWindow(this);
         Button grant = (Button) findViewById(getResources().getIdentifier("btn_grant_all", "id", getPackageName()));
         grant.setOnClickListener(new View.OnClickListener() {
             @Override
