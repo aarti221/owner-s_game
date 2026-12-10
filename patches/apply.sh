@@ -50,9 +50,14 @@ if os.path.isfile(mf):
 #    permission gates from the manifest (base APK is re-signed by Ghost Boost).
 if os.path.isfile(mf):
     t = open(mf, encoding='utf-8', errors='ignore').read()
-    t = re.sub(r'\s+android:permission="(oppo|oplus)\.[^"]*"', '', t)
+    # remove android:permission="..." attributes that reference vendor custom permissions
+    t = re.sub(r'\s+android:permission="[^"]*(?:oppo|oplus)\.[^"]*"', '', t)
+    # remove <uses-permission> entries for vendor custom permissions
+    t = re.sub(r'<uses-permission android:name="[^"]*(?:oppo|oplus)\.[^"]*"\s*/>', '', t)
+    # remove <permission> definitions for vendor custom permissions
+    t = re.sub(r'<permission android:name="[^"]*(?:oppo|oplus)\.[^"]*"[^>]*/>', '', t)
+    # relax signature protection level
     t = t.replace(' android:protectionLevel="signature"', '')
-    t = re.sub(r'<uses-permission android:name="(oppo|oplus)\.[^"]*"/>', '', t)
     open(mf, 'w', encoding='utf-8').write(t)
 
 print('patched work dir:', work)
