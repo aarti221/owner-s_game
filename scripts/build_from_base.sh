@@ -48,8 +48,12 @@ else
   apktool b "$WORK" -o "$ROOT/build/out/base-unsigned.apk"
 fi
 
-# Debug sign
-KEYSTORE="$ROOT/build/debug.keystore"
+# Debug sign (stable committed keystore so updates install over previous builds;
+# a fresh key per CI run would fail with signature mismatch on update)
+KEYSTORE="$ROOT/signing/ghostboost-debug.jks"
+if [ ! -f "$KEYSTORE" ]; then
+  KEYSTORE="$ROOT/build/debug.keystore"
+fi
 if [ ! -f "$KEYSTORE" ]; then
   keytool -genkeypair -v -keystore "$KEYSTORE" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=GhostBoost,O=GhostBoost,C=US"
 fi

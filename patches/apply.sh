@@ -122,6 +122,33 @@ if os.path.isfile(mf):
         t = t.replace('</application>', svc + '\n    </application>')
         open(mf, 'w', encoding='utf-8').write(t)
 
+# 14) Fix install failure + Ghost Boost logo.
+#    The base app's provider authorities (com.oplus.games.*) collide with the
+#    preinstalled original Game Assistant on Oppo/realme devices:
+#    INSTALL_FAILED_CONFLICTING_PROVIDER. Namespace every authority under
+#    com.ghostboost so the renamed app can install alongside the original.
+#    Also point all launcher icons at the new Ghost Boost ghost icon.
+def _unique_authorities(m):
+    tokens = m.group(1).split(';')
+    out = []
+    for tok in tokens:
+        tok = tok.strip()
+        if not tok:
+            continue
+        if tok == 'com.ghostboost' or tok.startswith('com.ghostboost.'):
+            out.append(tok)
+        else:
+            out.append('com.ghostboost.' + tok)
+    return 'android:authorities="' + ';'.join(out) + '"'
+
+if os.path.isfile(mf):
+    t = open(mf, encoding='utf-8', errors='ignore').read()
+    t = re.sub(r'android:authorities="([^"]*)"', _unique_authorities, t)
+    t = t.replace('@drawable/app_icon_application', '@drawable/ghostboost_icon')
+    t = t.replace('@drawable/app_icon_space_speed_up', '@drawable/ghostboost_icon')
+    t = t.replace('@drawable/gc_gs_icon_assistant_space', '@drawable/ghostboost_icon')
+    open(mf, 'w', encoding='utf-8').write(t)
+
 print('patched work dir:', work)
 PYFIX
 
