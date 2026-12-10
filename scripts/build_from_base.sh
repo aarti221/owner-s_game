@@ -3,35 +3,28 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$ROOT/build/apktool"
-BASE_APK="${1:-$ROOT/build/base/GameAssistant-base.apk}"
+BASE_ZIP="${1:-$ROOT/build/base/gameassistant_res_base.zip}"
 OUT_APK="$ROOT/build/out/GhostBoost-debug.apk"
 
 mkdir -p "$ROOT/build/base" "$ROOT/build/out"
 
-if [ ! -f "$BASE_APK" ]; then
-  echo "Base APK missing: $BASE_APK" >&2
+if [ ! -f "$BASE_ZIP" ]; then
+  echo "Base project zip missing: $BASE_ZIP" >&2
   exit 1
 fi
 
-# Install vendor framework if provided (Oppo/ColorOS id 127)
-FW="${2:-$ROOT/build/base/oplus-framework-res.apk}"
-if [ -f "$FW" ]; then
-  apktool if "$FW" || true
-fi
-# Also install framework-res from standard location if present
-if [ -f "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/platforms/android-34/android.jar" ]; then
-  : # standard framework handled by apktool
+rm -rf "$WORK" "$ROOT/build/apktool"
+mkdir -p "$WORK"
+unzip -q "$BASE_ZIP" -d "$ROOT/build"
+# zip contains gameassistant_res/
+if [ -d "$ROOT/build/gameassistant_res" ]; then
+  rm -rf "$WORK"
+  mv "$ROOT/build/gameassistant_res" "$WORK"
 fi
 
-rm -rf "$WORK"
-apktool d -f "$BASE_APK" -o "$WORK"
-
-# Phase 2: no-op import (later phases apply patches here)
-# Patches hook:
-if [ -d "$ROOT/patches" ]; then
-  if [ -f "$ROOT/patches/apply.sh" ]; then
-    bash "$ROOT/patches/apply.sh" "$WORK"
-  fi
+# Patches hook (later phases)
+if [ -f "$ROOT/patches/apply.sh" ]; then
+  bash "$ROOT/patches/apply.sh" "$WORK"
 fi
 
 apktool b "$WORK" -o "$ROOT/build/out/base-unsigned.apk"
