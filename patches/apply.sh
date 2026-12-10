@@ -96,5 +96,24 @@ for root, dirs, files in os.walk(resdir):
         if nt != t:
             open(p, 'w', encoding='utf-8').write(nt)
 
+# 6) Phase 6: register the new Ghost Boost shell activities (no Dock nav).
+#    Remove the base launcher intent (if any) and add the new activities,
+#    with the onboarding as launcher.
+if os.path.isfile(mf):
+    t = open(mf, encoding='utf-8', errors='ignore').read()
+    t = re.sub(r'\s*<intent>\s*<action android:name="android.intent.action.MAIN"/>\s*<category android:name="android.intent.category.LAUNCHER"/>\s*</intent>', '', t)
+    new_acts = ('<activity android:exported="false" android:name="com.ghostboost.ui.GhostBoostMain"/>\n'
+                '    <activity android:exported="true" android:name="com.ghostboost.ui.GhostBoostOnboarding">\n'
+                '        <intent-filter>\n'
+                '            <action android:name="android.intent.action.MAIN"/>\n'
+                '            <category android:name="android.intent.category.LAUNCHER"/>\n'
+                '        </intent-filter>\n'
+                '    </activity>')
+    if '</application>' not in t:
+        raise RuntimeError('no </application> in ' + mf)
+    t = t.replace('</application>', new_acts + '\n    </application>')
+    open(mf, 'w', encoding='utf-8').write(t)
+
 print('patched work dir:', work)
 PYFIX
+

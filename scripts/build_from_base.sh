@@ -28,6 +28,16 @@ if [ -f "$ROOT/patches/apply.sh" ]; then
   bash "$ROOT/patches/apply.sh" "$WORK"
 fi
 
+# Phase 6: install new UI shell resources (ghostboost_main / ghostboost_onboarding layouts)
+if [ -d "$ROOT/newres" ]; then
+  cp -r "$ROOT/newres/." "$WORK/res/"
+fi
+
+# Phase 6: install pre-compiled new activity dex
+if [ -d "$ROOT/newdex" ]; then
+  cp "$ROOT"/newdex/*.dex "$WORK/"
+fi
+
 AAPT2=""
 if [ -n "${ANDROID_SDK_ROOT:-}" ]; then
   AAPT2="$(find "$ANDROID_SDK_ROOT/build-tools" -name aapt2 2>/dev/null | sort -V | tail -n1 || true)"
