@@ -1,8 +1,11 @@
 package com.ghostboost.ui;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
@@ -13,6 +16,8 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ListView;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -21,17 +26,25 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class GhostBoostMain extends Activity {
 
     private static final String PREFS = "ghostboost_prefs";
     private static final String KEY_LAST_LABEL = "last_game_label";
     private static final String KEY_LAST_PKG = "last_game_pkg";
+    private static final String KEY_CHANNEL = "update_channel";
 
     private List<String> gamePkgs;
     private List<String> gameLabels;
     private TextView lastGameView;
+    private TextView updateStatusView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,6 +65,7 @@ public class GhostBoostMain extends Activity {
         }
         lastGameView = (TextView) findViewById(id("tv_last_game"));
         updateLastGameLabel();
+        setupSettings();
 
         for (int i = 0; i < navIds.length; i++) {
             final int idx = i;
@@ -70,6 +84,132 @@ public class GhostBoostMain extends Activity {
         }
         tabs[0].setVisibility(View.VISIBLE);
         loadGames();
+    }
+
+
+    private void setupSettings() {
+        updateStatusView = (TextView) findViewById(id("tv_update_status"));
+        TextView ver = (TextView) findViewById(id("tv_app_version"));
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            ver.setText("Version " + pi.versionName + " (" + pi.versionCode + ") - App update channel");
+        } catch (Exception ignored) {
+        }
+        final RadioGroup rg = (RadioGroup) findViewById(id("rg_channel"));
+        String channel = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_CHANNEL, "release");
+        if ("beta".equals(channel)) {
+            rg.check(id("rb_beta"));
+        } else if ("debug".equals(channel)) {
+            rg.check(id("rb_debug"));
+        } else {
+            rg.check(id("rb_release"));
+        }
+        rg.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(RadioGroup group, int checkedId) {
+                String c = "release";
+                if (checkedId == id("rb_beta")) {
+                    c = "beta";
+                } else if (checkedId == id("rb_debug")) {
+                    c = "debug";
+                }
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_CHANNEL, c).apply();
+            }
+        });
+        Button check = (Button) findViewById(id("btn_check_update"));
+        check.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                checkForUpdates(true);
+            }
+        });
+        // Ghost-style update popup on app open when an update is available.
+        checkForUpdates(false);
+    }
+
+    private void checkForUpdates(final boolean manual) {
+        String channel = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_CHANNEL, "release");
+        final String file = "beta".equals(channel) ? "beta.json"
+                : ("debug".equals(channel) ? "debug.json" : "stable.json");
+        if (manual && updateStatusView != null) {
+            updateStatusView.setText("Checking for updates...");
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    String base = "https://raw.githubusercontent.com/aarti221/owner-s_game/main/docs/update-release/";
+                    HttpURLConnection conn = (HttpURLConnection) new URL(base + file).openConnection();
+                    conn.setConnectTimeout(8000);
+                    conn.setReadTimeout(8000);
+                    conn.setRequestProperty("User-Agent", "GhostBoost");
+                    int code = conn.getResponseCode();
+                    if (code != 200) {
+                        throw new Exception("HTTP " + code);
+                    }
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        sb.append(line);
+                    }
+                    reader.close();
+                    String body = sb.toString();
+                    final long remoteCode = parseLong(body, "versionCode");
+                    final String remoteName = parseString(body, "versionName");
+                    final String remoteUrl = parseString(body, "url");
+                    PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                    final long currentCode = pi.versionCode;
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (remoteCode > currentCode) {
+                                showUpdatePopup(remoteName, remoteUrl);
+                            } else if (manual && updateStatusView != null) {
+                                updateStatusView.setText("Up to date (" + remoteName + ")");
+                            }
+                        }
+                    });
+                } catch (final Exception e) {
+                    if (manual) {
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (updateStatusView != null) {
+                                    updateStatusView.setText("Update check failed: " + e.getMessage());
+                                }
+                            }
+                        });
+                    }
+                }
+            }
+        }).start();
+    }
+
+    private long parseLong(String body, String key) {
+        Matcher m = Pattern.compile("\"" + key + "\"\\s*:\\s*(\\d+)").matcher(body);
+        return m.find() ? Long.parseLong(m.group(1)) : 0;
+    }
+
+    private String parseString(String body, String key) {
+        Matcher m = Pattern.compile("\"" + key + "\"\\s*:\\s*\"([^\"]*)\"").matcher(body);
+        return m.find() ? m.group(1) : "";
+    }
+
+    private void showUpdatePopup(String versionName, final String url) {
+        new AlertDialog.Builder(this)
+                .setTitle("Ghost Boost update available")
+                .setMessage("Version " + versionName + " is ready.")
+                .setPositiveButton("Update", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        if (url != null && url.length() > 0) {
+                            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                        }
+                    }
+                })
+                .setNegativeButton("Later", null)
+                .show();
     }
 
     private void updateLastGameLabel() {
