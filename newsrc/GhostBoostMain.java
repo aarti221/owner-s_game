@@ -123,6 +123,16 @@ public class GhostBoostMain extends Activity {
                 checkForUpdates(true);
             }
         });
+        final TextView shizukuStatus = (TextView) findViewById(id("tv_shizuku_status"));
+        final Button keymapperBtn = (Button) findViewById(id("btn_keymapper_toggle"));
+        keymapperBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                GhostBoostShizuku.toggle(GhostBoostMain.this, shizukuStatus, keymapperBtn);
+            }
+        });
+        // Auto-reactivate attempt: if previously activated, refresh re-checks Shizuku.
+        GhostBoostShizuku.refresh(this, shizukuStatus, keymapperBtn);
         // Ghost-style update popup on app open when an update is available.
         checkForUpdates(false);
     }
