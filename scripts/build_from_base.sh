@@ -13,6 +13,16 @@ if [ ! -f "$BASE_APK" ]; then
   exit 1
 fi
 
+# Install vendor framework if provided (Oppo/ColorOS id 127)
+FW="${2:-$ROOT/build/base/oplus-framework-res.apk}"
+if [ -f "$FW" ]; then
+  apktool if "$FW" || true
+fi
+# Also install framework-res from standard location if present
+if [ -f "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/platforms/android-34/android.jar" ]; then
+  : # standard framework handled by apktool
+fi
+
 rm -rf "$WORK"
 apktool d -f "$BASE_APK" -o "$WORK"
 

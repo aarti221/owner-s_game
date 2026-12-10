@@ -46,13 +46,14 @@ jobs:
         run: |
           mkdir -p build/base
           gh release download base-v1 --repo "${{ github.repository }}" -p "GameAssistant*.apk" -D build/base
+          gh release download base-v1 --repo "${{ github.repository }}" -p "oplus-framework-res.apk" -D build/base || true
           ls -la build/base
           # normalize name
           f=$(ls build/base/GameAssistant*.apk | head -n1)
           mv "$f" build/base/GameAssistant-base.apk
 
       - name: Build debug APK from base
-        run: bash scripts/build_from_base.sh build/base/GameAssistant-base.apk
+        run: bash scripts/build_from_base.sh build/base/GameAssistant-base.apk build/base/oplus-framework-res.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
