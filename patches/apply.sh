@@ -60,5 +60,20 @@ if os.path.isfile(mf):
     t = t.replace(' android:protectionLevel="signature"', '')
     open(mf, 'w', encoding='utf-8').write(t)
 
+# 4) Phase 4: stub code-level OPPO permission gate strings in the decoded dex.
+#    Vendor permission names ("oppo.", "oplus.") are replaced with same-length
+#    placeholders so no code path can match the OPPO gates anymore.
+import glob
+stubbed = 0
+for df in glob.glob(os.path.join(work, '**', '*.dex'), recursive=True) + glob.glob(os.path.join(work, '*.dex')):
+    if not os.path.isfile(df):
+        continue
+    b = open(df, 'rb').read()
+    nb = b.replace(b'oppo.', b'xxxx.').replace(b'oplus.', b'xxxxx.')
+    if nb != b:
+        open(df, 'wb').write(nb)
+        stubbed += 1
+print('stubbed dex files:', stubbed)
+
 print('patched work dir:', work)
 PYFIX
