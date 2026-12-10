@@ -169,6 +169,57 @@ public class GhostBoostOverlayService extends Service {
             });
             subContainer.addView(cb);
         }
+        if (idx == 3) {
+            addKeymapperProfileUi();
+        }
+    }
+
+    private void addKeymapperProfileUi() {
+        SharedPreferences mainPrefs = getSharedPreferences("ghostboost_prefs", MODE_PRIVATE);
+        final String pkg = mainPrefs.getString("last_game_pkg", "none");
+        final SharedPreferences km = getSharedPreferences("ghostboost_keymapper_prefs", MODE_PRIVATE);
+        final String[] modes = {"Keyboard+Mouse", "Keyboard only", "Mouse only"};
+
+        TextView status = new TextView(this);
+        String state = GhostBoostShizuku.currentState(this);
+        status.setText("Shizuku: " + state + (GhostBoostShizuku.isActivated(this) ? " (profile applies)" : " (profile saved, applies when active)"));
+        status.setTextColor(Color.WHITE);
+        subContainer.addView(status);
+
+        final TextView profileLabel = new TextView(this);
+        profileLabel.setText("Profile for " + pkg + ": " + km.getString("mode_" + pkg, modes[0]));
+        profileLabel.setTextColor(Color.WHITE);
+        subContainer.addView(profileLabel);
+
+        Button cycle = new Button(this);
+        cycle.setText("Cycle mode");
+        cycle.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String cur = km.getString("mode_" + pkg, modes[0]);
+                int next = 0;
+                for (int i = 0; i < modes.length; i++) {
+                    if (modes[i].equals(cur)) {
+                        next = (i + 1) % modes.length;
+                    }
+                }
+                km.edit().putString("mode_" + pkg, modes[next]).apply();
+                profileLabel.setText("Profile for " + pkg + ": " + modes[next]);
+            }
+        });
+        subContainer.addView(cycle);
+
+        CheckBox enabled = new CheckBox(this);
+        enabled.setText("Keymapper enabled for this game");
+        enabled.setTextColor(Color.WHITE);
+        enabled.setChecked(km.getBoolean("enabled_" + pkg, false));
+        enabled.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                km.edit().putBoolean("enabled_" + pkg, isChecked).apply();
+            }
+        });
+        subContainer.addView(enabled);
     }
 
     private WindowManager.LayoutParams newLayoutParams(int width) {
