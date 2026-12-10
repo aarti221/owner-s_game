@@ -38,13 +38,10 @@ jobs:
 
       - name: Install apktool
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq apktool zipalign >/dev/null 2>&1 || true
-          if ! command -v apktool >/dev/null; then
-            curl -fsSL -o /usr/local/bin/apktool https://raw.githubusercontent.com/iBotPeaches/Apktool/master/scripts/linux/apktool
-            curl -fsSL -o /usr/local/bin/apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
-            chmod +x /usr/local/bin/apktool
-          fi
+          sudo apt-get remove -y apktool >/dev/null 2>&1 || true
+          curl -fsSL -o /usr/local/bin/apktool https://raw.githubusercontent.com/iBotPeaches/Apktool/master/scripts/linux/apktool
+          curl -fsSL -o /usr/local/bin/apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar
+          chmod +x /usr/local/bin/apktool
           apktool --version
 
       - name: Download base project

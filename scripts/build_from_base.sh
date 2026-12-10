@@ -27,7 +27,15 @@ if [ -f "$ROOT/patches/apply.sh" ]; then
   bash "$ROOT/patches/apply.sh" "$WORK"
 fi
 
-apktool b "$WORK" -o "$ROOT/build/out/base-unsigned.apk"
+AAPT2=""
+if [ -n "${ANDROID_SDK_ROOT:-}" ]; then
+  AAPT2="$(find "$ANDROID_SDK_ROOT/build-tools" -name aapt2 2>/dev/null | sort -V | tail -n1 || true)"
+fi
+if [ -n "$AAPT2" ]; then
+  apktool b "$WORK" -o "$ROOT/build/out/base-unsigned.apk" --use-aapt2 -a "$AAPT2"
+else
+  apktool b "$WORK" -o "$ROOT/build/out/base-unsigned.apk"
+fi
 
 # Debug sign
 KEYSTORE="$ROOT/build/debug.keystore"
