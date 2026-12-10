@@ -9,10 +9,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
       ANDROID_HOME: ${{ github.workspace }}/android-sdk
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,18 +33,29 @@ jobs:
           echo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           echo "$ANDROID_SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null || true
-          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" "platform-tools" "build-tools;34.0.0"
+          echo "$ANDROID_SDK_ROOT/build-tools/34.0.0" >> "$GITHUB_PATH"
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
+      - name: Install apktool
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apktool >/dev/null || true
+          apktool --version || (curl -fsSL -o /usr/local/bin/apktool https://raw.githubusercontent.com/iBotPeaches/Apktool/master/scripts/linux/apktool && curl -fsSL -o /usr/local/bin/apktool.jar https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar && chmod +x /usr/local/bin/apktool)
 
-      - name: Build debug APK
-        run: gradle :app:assembleDebug
+      - name: Download base APK
+        run: |
+          mkdir -p build/base
+          gh release download base-v1 --repo "${{ github.repository }}" -p "GameAssistant*.apk" -D build/base
+          ls -la build/base
+          # normalize name
+          f=$(ls build/base/GameAssistant*.apk | head -n1)
+          mv "$f" build/base/GameAssistant-base.apk
+
+      - name: Build debug APK from base
+        run: bash scripts/build_from_base.sh build/base/GameAssistant-base.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ghostboost-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: build/out/GhostBoost-debug.apk
