@@ -46,5 +46,14 @@ if os.path.isfile(mf):
     t = t.replace('@com.oplus.games.wx_engine:', '@android:')
     open(mf, 'w', encoding='utf-8').write(t)
 
+# 3) Phase 3: relax signature protectionLevel and remove OPPO/OPLUS-only
+#    permission gates from the manifest (base APK is re-signed by Ghost Boost).
+if os.path.isfile(mf):
+    t = open(mf, encoding='utf-8', errors='ignore').read()
+    t = re.sub(r'\s+android:permission="(oppo|oplus)\.[^"]*"', '', t)
+    t = t.replace(' android:protectionLevel="signature"', '')
+    t = re.sub(r'<uses-permission android:name="(oppo|oplus)\.[^"]*"/>', '', t)
+    open(mf, 'w', encoding='utf-8').write(t)
+
 print('patched work dir:', work)
 PYFIX
