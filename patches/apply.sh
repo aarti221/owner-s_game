@@ -48,4 +48,3 @@ if os.path.isfile(mf):
 
 print('patched work dir:', work)
 PYFIX
-BASH
