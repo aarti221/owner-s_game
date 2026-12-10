@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.Button;
 
 public class GhostBoostOnboarding extends Activity {
@@ -31,6 +32,7 @@ public class GhostBoostOnboarding extends Activity {
         }
         setContentView(getResources().getIdentifier("ghostboost_onboarding", "layout", getPackageName()));
         GhostBoostMain.animateWindow(this);
+        applyWindowInsets();
         Button grant = (Button) findViewById(getResources().getIdentifier("btn_grant_all", "id", getPackageName()));
         grant.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -38,6 +40,30 @@ public class GhostBoostOnboarding extends Activity {
                 requestPermissions(ALL_PERMISSIONS, 1);
             }
         });
+    }
+
+
+    private void applyWindowInsets() {
+        try {
+            View title = findViewById(getResources().getIdentifier("tv_title", "id", getPackageName()));
+            final View root = (View) title.getParent();
+            final int baseLeft = root.getPaddingLeft();
+            final int baseTop = root.getPaddingTop();
+            final int baseRight = root.getPaddingRight();
+            final int baseBottom = root.getPaddingBottom();
+            root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+                @Override
+                public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                    android.graphics.Insets bars = insets.getInsets(
+                            WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars()
+                                    | WindowInsets.Type.displayCutout());
+                    v.setPadding(baseLeft + bars.left, baseTop + bars.top,
+                            baseRight + bars.right, baseBottom + bars.bottom);
+                    return insets;
+                }
+            });
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override

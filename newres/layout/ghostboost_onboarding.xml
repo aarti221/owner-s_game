@@ -3,22 +3,27 @@
     android:orientation="vertical"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="16dp">
+    android:background="#05070C"
+    android:padding="24dp">
     <TextView
         android:id="@+id/tv_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="Ghost Boost"
+        android:textColor="#EDF4F2"
         android:textSize="24sp"
         android:textStyle="bold" />
     <TextView
         android:id="@+id/tv_perms"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="First open: grant the requested permissions." />
+        android:text="First open: grant the requested permissions."
+        android:textColor="#8CEDF4F2" />
     <Button
         android:id="@+id/btn_grant_all"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Grant all" />
+        android:backgroundTint="#5FE9C0"
+        android:textColor="#052E22"
+        android:text="Grant all permissions" />
 </LinearLayout>

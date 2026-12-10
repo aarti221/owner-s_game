@@ -6,9 +6,11 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
+import android.graphics.drawable.GradientDrawable;
 import android.os.IBinder;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.view.ViewGroup;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -36,6 +38,33 @@ public class GhostBoostOverlayService extends Service {
     private WindowManager.LayoutParams panelParams;
     private boolean showing;
     private boolean showingPanel;
+    private final String[] PROFILES = {"Whisper", "Flow", "Surge"};
+    private Button[] profileButtons;
+    private Button[] catButtons;
+    private int selectedCategory;
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private GradientDrawable roundBg(int fill, int stroke, int radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.RECTANGLE);
+        g.setCornerRadius(dp(radiusDp));
+        g.setColor(fill);
+        if (stroke != 0) {
+            g.setStroke(dp(1), stroke);
+        }
+        return g;
+    }
+
+    private void styleChip(Button b, boolean selected) {
+        b.setBackground(roundBg(selected ? 0xFF5FE9C0 : 0x1AFFFFFF, selected ? 0 : 0x20FFFFFF, 14));
+        b.setTextColor(selected ? 0xFF052E22 : 0xFFEDF4F2);
+        b.setAllCaps(false);
+        b.setTextSize(12);
+        b.setPadding(dp(6), dp(8), dp(6), dp(8));
+    }
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -59,8 +88,12 @@ public class GhostBoostOverlayService extends Service {
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         handleView = new TextView(this);
         handleView.setText("GB");
+        handleView.setTextColor(0xFF052E22);
+        handleView.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         handleView.setTextSize(14);
-        handleView.setPadding(24, 16, 24, 16);
+        handleView.setGravity(android.view.Gravity.CENTER);
+        handleView.setBackground(roundBg(0xFF5FE9C0, 0, 16));
+        handleView.setPadding(dp(14), dp(10), dp(14), dp(10));
         handleParams = newLayoutParams(WindowManager.LayoutParams.WRAP_CONTENT);
         applyOrientationPosition(handleParams);
         handleView.setOnTouchListener(new View.OnTouchListener() {
@@ -108,7 +141,7 @@ public class GhostBoostOverlayService extends Service {
         }
         panelView = buildPanel();
         float density = getResources().getDisplayMetrics().density;
-        int width = (int) (320 * density);
+        int width = (int) (340 * density);
         panelParams = newLayoutParams(width);
         panelParams.height = WindowManager.LayoutParams.WRAP_CONTENT;
         panelParams.gravity = Gravity.CENTER;
@@ -119,17 +152,72 @@ public class GhostBoostOverlayService extends Service {
     private LinearLayout buildPanel() {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundColor(0xE6111418);
-        panel.setPadding(32, 32, 32, 32);
+        panel.setBackground(roundBg(0xF20A1018, 0x33FFFFFF, 28));
+        panel.setPadding(dp(20), dp(18), dp(20), dp(18));
 
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
         TextView title = new TextView(this);
         title.setText("Ghost Boost");
         title.setTextSize(18);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setTextColor(Color.WHITE);
-        panel.addView(title);
+        header.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView close = new TextView(this);
+        close.setText("Close");
+        close.setTextColor(0xFF5FE9C0);
+        close.setTextSize(14);
+        close.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                togglePanel();
+            }
+        });
+        header.addView(close);
+        panel.addView(header);
+
+        TextView sub = new TextView(this);
+        sub.setText("Game panel");
+        sub.setTextColor(0x8CEDF4F2);
+        sub.setTextSize(13);
+        panel.addView(sub);
+
+        // Profile chips (Whisper / Flow / Surge), persisted
+        final SharedPreferences profPrefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        LinearLayout profRow = new LinearLayout(this);
+        profRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams profLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        profLp.topMargin = dp(14);
+        profLp.bottomMargin = dp(10);
+        profRow.setLayoutParams(profLp);
+        profileButtons = new Button[PROFILES.length];
+        for (int i = 0; i < PROFILES.length; i++) {
+            final int idx = i;
+            Button b = new Button(this);
+            b.setText(PROFILES[i]);
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    profPrefs.edit().putString("profile_name", PROFILES[idx]).apply();
+                    refreshProfileChips();
+                }
+            });
+            profileButtons[i] = b;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.rightMargin = dp(8);
+            b.setLayoutParams(lp);
+            profRow.addView(b);
+        }
+        if (profileButtons.length > 0) {
+            ((LinearLayout.LayoutParams) profileButtons[profileButtons.length - 1].getLayoutParams()).rightMargin = 0;
+        }
+        panel.addView(profRow);
+        refreshProfileChips();
 
         LinearLayout cats = new LinearLayout(this);
         cats.setOrientation(LinearLayout.HORIZONTAL);
+        catButtons = new Button[CATEGORIES.length];
         for (int i = 0; i < CATEGORIES.length; i++) {
             final int idx = i;
             Button b = new Button(this);
@@ -137,21 +225,55 @@ public class GhostBoostOverlayService extends Service {
             b.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
+                    selectedCategory = idx;
                     showCategory(idx);
                 }
             });
-            cats.addView(b, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            catButtons[i] = b;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.rightMargin = dp(8);
+            b.setLayoutParams(lp);
+            cats.addView(b);
+        }
+        if (catButtons.length > 0) {
+            ((LinearLayout.LayoutParams) catButtons[catButtons.length - 1].getLayoutParams()).rightMargin = 0;
         }
         panel.addView(cats);
+        refreshCatChips();
 
         subContainer = new LinearLayout(this);
         subContainer.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        subLp.topMargin = dp(8);
+        subContainer.setLayoutParams(subLp);
         panel.addView(subContainer);
-        showCategory(0);
+        showCategory(selectedCategory);
         return panel;
     }
 
+    private void refreshProfileChips() {
+        if (profileButtons == null) {
+            return;
+        }
+        String cur = getSharedPreferences(PREFS, MODE_PRIVATE).getString("profile_name", "Flow");
+        for (int i = 0; i < profileButtons.length; i++) {
+            styleChip(profileButtons[i], PROFILES[i].equals(cur));
+        }
+    }
+
+    private void refreshCatChips() {
+        if (catButtons == null) {
+            return;
+        }
+        for (int i = 0; i < catButtons.length; i++) {
+            styleChip(catButtons[i], i == selectedCategory);
+        }
+    }
+
     private void showCategory(final int idx) {
+        selectedCategory = idx;
+        refreshCatChips();
         subContainer.removeAllViews();
         final SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
         String[] opts = CATEGORIES[idx];
@@ -159,6 +281,7 @@ public class GhostBoostOverlayService extends Service {
             final String key = "cat" + idx + "_opt" + i;
             CheckBox cb = new CheckBox(this);
             cb.setText(opts[i]);
+            cb.setTextSize(15);
             cb.setTextColor(Color.WHITE);
             cb.setChecked(sp.getBoolean(key, i == 1));
             cb.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
