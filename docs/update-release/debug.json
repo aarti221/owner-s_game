@@ -1,6 +1,6 @@
 {
-  "versionCode": 100410006,
-  "versionName": "10.41.6",
+  "versionCode": 100410005,
+  "versionName": "10.41.5",
   "url": "https://github.com/aarti221/owner-s_game/releases/download/gb-v10.41.5-debug/GhostBoost-debug.apk",
   "notes": "In-game overlay ported from the web prototype: Monitor/Options pages, all sections and 40 tool tiles, live telemetry, session timer. In-app APK download for updates."
 }
