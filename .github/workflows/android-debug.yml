@@ -62,6 +62,14 @@ jobs:
       - name: Build debug APK from base
         run: bash scripts/build_from_base.sh build/base/gameassistant_res_base.zip
 
+      - name: Verify packaging kept decoded unknown/ files
+        run: |
+          APK=build/out/GhostBoost-debug.apk
+          unzip -l "$APK" | grep -q "META-INF/services/kotlinx.coroutines.internal.MainDispatcherFactory"
+          unzip -l "$APK" | grep -q "androidsupportmultidexversion.txt"
+          unzip -l "$APK" | grep -q "DebugProbesKt.bin"
+          echo "packaging checks ok"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -74,5 +82,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -lh build/out/
-          gh release view gb-v10.41.5-debug --repo "${{ github.repository }}" >/dev/null 2>&1 || gh release create gb-v10.41.5-debug --repo "${{ github.repository }}" --title "Ghost Boost 10.41.5 (Debug channel)" --notes "Debug-channel update: in-game overlay ported from the web prototype (Monitor/Options pages, all sections and 40 tool tiles, live telemetry, session timer), in-app APK download for updates." --latest=false
-          gh release upload gb-v10.41.5-debug "build/out/GhostBoost-debug.apk#GhostBoost-debug.apk" --repo "${{ github.repository }}" --clobber
+          VER=$(aapt2 dump badging build/out/GhostBoost-debug.apk | sed -n "s/.*versionName=.\{0,1\}\([^\x27]*\).*/\1/p" | head -1)
+          echo "version: $VER"
+          TAG="gb-v${VER}-debug"
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "${{ github.repository }}" --title "Ghost Boost ${VER} (Debug channel)" --notes "Debug-channel build ${VER}" --latest=false
+          gh release upload "$TAG" "build/out/GhostBoost-debug.apk#GhostBoost-debug.apk" --repo "${{ github.repository }}" --clobber
+          sha256sum build/out/GhostBoost-debug.apk | tee build/out/SHA256SUMS.txt

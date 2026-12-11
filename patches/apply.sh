@@ -145,8 +145,8 @@ if os.path.isfile(mf):
 yml = os.path.join(work, 'apktool.yml')
 if os.path.isfile(yml):
     t = open(yml, encoding='utf-8', errors='ignore').read()
-    t = re.sub(r'(\n\s*versionCode:\s*)\d+', r'\g<1>100410005', t)
-    t = re.sub(r'(\n\s*versionName:\s*).+', r'\g<1>10.41.5', t)
+    t = re.sub(r'(\n\s*versionCode:\s*)\d+', r'\g<1>100410006', t)
+    t = re.sub(r'(\n\s*versionName:\s*).+', r'\g<1>10.41.6', t)
     open(yml, 'w', encoding='utf-8').write(t)
 
 print('patched work dir:', work)

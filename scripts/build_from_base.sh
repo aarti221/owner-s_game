@@ -49,6 +49,30 @@ else
   apktool b "$WORK" -o "$ROOT/build/out/base-unsigned.apk"
 fi
 
+# apktool 2.10 (used by CI) drops everything decoded into unknown/ (META-INF/
+# services, kotlin_module metadata, DebugProbesKt.bin, multidex marker ...).
+# Without META-INF/services/kotlinx.coroutines.internal.MainDispatcherFactory
+# Dispatchers.Main fails and GameSpaceApplication crashes on cold start, so
+# restore any unknown/ file missing from the built APK before signing.
+if [ -d "$WORK/unknown" ]; then
+  python3 - "$ROOT/build/out/base-unsigned.apk" "$WORK/unknown" <<'PY'
+import os, sys, zipfile
+apk, unknown = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(apk, "a", zipfile.ZIP_DEFLATED) as z:
+    have = set(z.namelist())
+    added = 0
+    for root, _, files in os.walk(unknown):
+        for name in files:
+            full = os.path.join(root, name)
+            rel = os.path.relpath(full, unknown).replace(os.sep, "/")
+            if rel in have:
+                continue
+            z.write(full, rel)
+            added += 1
+print("restored unknown/ files: %d" % added)
+PY
+fi
+
 # Debug sign (stable committed keystore so updates install over previous builds;
 # a fresh key per CI run would fail with signature mismatch on update)
 KEYSTORE="$ROOT/signing/ghostboost-debug.jks"
